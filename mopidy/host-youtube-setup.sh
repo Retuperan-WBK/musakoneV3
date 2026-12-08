@@ -6,6 +6,9 @@ set -eu
 
 CONF=${MOPIDY_CONF:-/etc/mopidy/mopidy.conf}
 PACKAGES='yt-dlp[default] ytmusicapi'
+# Debian/Ubuntu with Python 3.11+ refuse system-wide pip installs without this;
+# older pip ignores it.
+export PIP_BREAK_SYSTEM_PACKAGES=1
 
 # System-wide, so the mopidy service user sees it (a --user install does not count).
 # shellcheck disable=SC2086
@@ -29,6 +32,7 @@ fi
 # YouTube breaks its private API regularly and the fix is a newer yt-dlp/ytmusicapi.
 cat > /usr/local/sbin/mopidy-yt-update <<EOF
 #!/bin/sh
+export PIP_BREAK_SYSTEM_PACKAGES=1
 versions() { python3 -m pip list --disable-pip-version-check 2>/dev/null | grep -i -E '^(yt-dlp|ytmusicapi) '; }
 before=\$(versions)
 python3 -m pip install --upgrade --quiet --disable-pip-version-check $PACKAGES || exit 0
