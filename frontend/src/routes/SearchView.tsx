@@ -25,6 +25,7 @@ import {
 } from '../stores/search';
 import { toastError } from '../stores/toast';
 import type { Album, Artist, Track } from '../types';
+import { sourceLabel } from '../utils/format';
 
 export function SearchView() {
     const query = useStore(searchQuery);
@@ -302,7 +303,14 @@ export function SearchView() {
                                     isQueued={queuedUris.has(track.uri)}
                                     onAdd={() => handleAddTrack(track)}
                                     onAddNext={() => handleAddTrackNext(track)}
-                                    showAlbum={true}
+                                    customMeta={[
+                                        sourceLabel(track.uri),
+                                        track.artists?.map((a) => a.name).join(', ') ||
+                                            'Unknown Artist',
+                                        track.album?.name,
+                                    ]
+                                        .filter(Boolean)
+                                        .join(' • ')}
                                     leftLabel="+ Queue Next"
                                     rightLabel="+ Queue"
                                 />

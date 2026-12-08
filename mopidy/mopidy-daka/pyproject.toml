@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "Mopidy-Daka"
+version = "0.1.0"
+description = "Mopidy backend for the dåka.nu h5ai music index"
+requires-python = ">=3.9"
+dependencies = ["Mopidy>=3.4", "Pykka>=2", "requests"]
+
+[project.entry-points."mopidy.ext"]
+daka = "mopidy_daka:Extension"
+
+[tool.setuptools]
+py-modules = ["mopidy_daka"]
