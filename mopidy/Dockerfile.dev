@@ -4,13 +4,19 @@ FROM debian:bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends \
     mopidy \
     python3-venv \
+    glib-networking \
     gstreamer1.0-libav \
     curl \
     && python3 -m venv --system-site-packages /opt/mopidy \
     && /opt/mopidy/bin/pip install --no-cache-dir Mopidy-Local==3.2.1 \
+        Mopidy-YouTube==4.0.2 "yt-dlp[default]" ytmusicapi \
     && rm -rf /var/lib/apt/lists/*
 
 ENV PATH="/opt/mopidy/bin:$PATH"
+
+# yt-dlp needs a JavaScript runtime to solve YouTube's stream challenges
+COPY --from=denoland/deno:bin /deno /usr/local/bin/deno
+COPY entrypoint.sh /entrypoint.sh
 
 RUN mkdir -p /var/lib/mopidy /var/cache/mopidy /config \
     && chown -R mopidy:audio /var/lib/mopidy /var/cache/mopidy /config
@@ -22,4 +28,5 @@ WORKDIR /var/lib/mopidy
 EXPOSE 6680
 
 # Scan on every start so new debugging tracks appear after a restart too.
+ENTRYPOINT ["/entrypoint.sh"]
 CMD ["sh", "-c", "python -m mopidy --config /config/mopidy.conf local scan && exec python -m mopidy --config /config/mopidy.conf"]
