@@ -34,7 +34,6 @@ pub opaque type State {
     connection: Option(Connection),
     is_connected: Bool,
     retry_count: Int,
-    max_retries: Int,
     self: Option(Subject(MopidyMessage)),
   )
 }
@@ -52,7 +51,6 @@ pub fn start(
       connection: None,
       is_connected: False,
       retry_count: 0,
-      max_retries: 10,
       self: None,
     )
 
@@ -174,7 +172,8 @@ fn connect_and_receive(
 fn calculate_backoff(retry_count: Int) -> Int {
   let base_delay = 1000
   let max_delay = 30_000
-  let delay = base_delay * int.bitwise_shift_left(1, retry_count)
+  // min() keeps the shift small once the retry count grows without bound
+  let delay = base_delay * int.bitwise_shift_left(1, int.min(retry_count, 5))
   case delay > max_delay {
     True -> max_delay
     False -> delay
@@ -278,34 +277,22 @@ fn handle_message(
       event_bus.publish(state.event_bus, event_bus.Error(err))
       event_bus.publish(state.event_bus, event_bus.Disconnected)
 
-      // Schedule reconnection if under max retries
+      // Keep retrying for as long as Mopidy is away (reboots and upgrades take
+      // longer than any fixed number of attempts); the backoff caps the rate.
       let new_retry_count = state.retry_count + 1
-      case new_retry_count <= state.max_retries, state.self {
-        True, Some(self) -> {
-          schedule_reconnect(self, state.retry_count)
-          actor.continue(
-            State(
-              ..state,
-              connection: None,
-              is_connected: False,
-              retry_count: new_retry_count,
-            ),
-          )
-        }
-        True, None -> {
+      case state.self {
+        Some(self) -> schedule_reconnect(self, state.retry_count)
+        None ->
           logging.log(logging.Error, "Cannot reconnect: self reference not set")
-          actor.continue(State(..state, connection: None, is_connected: False))
-        }
-        False, _ -> {
-          logging.log(
-            logging.Error,
-            "Max reconnection attempts ("
-              <> int.to_string(state.max_retries)
-              <> ") reached. Giving up.",
-          )
-          actor.continue(State(..state, connection: None, is_connected: False))
-        }
       }
+      actor.continue(
+        State(
+          ..state,
+          connection: None,
+          is_connected: False,
+          retry_count: new_retry_count,
+        ),
+      )
     }
 
     // Internal message to store the connection
