@@ -1081,12 +1081,13 @@ fn draw_search_preview(f: &mut Frame, area: Rect, app: &App, t: &Track) {
         &mut lines,
     );
     field("Length", &t.duration(), &mut lines);
-    let src = if t.uri.starts_with("tidal:") {
-        "Tidal"
-    } else if t.uri.starts_with("local:") || t.uri.starts_with("file:") {
-        "Local"
-    } else {
-        ""
+    let src = match t.uri.split(':').next().unwrap_or_default() {
+        "tidal" => "Tidal",
+        "youtube" | "yt" => "YouTube",
+        "spotify" => "Spotify",
+        "daka" => "dåka",
+        "local" | "file" => "Local",
+        _ => "",
     };
     field("Source", src, &mut lines);
     if app.queue_uris.contains(&t.uri) {
